@@ -8,12 +8,11 @@ fi
 ./compileShaders.sh
 
 if [[ "$1" == "r" ]]; then
-    gcc -Wall -O3 -o app main.c camera.c vulkanApp.c  -lvulkan -lglfw -lm -lstbimage
+    gcc -Wall -O3 -o app main.c camera.c vulkanApp.c perlin/perlin.c  -lvulkan -lglfw -lm 
     echo "Built release"
 fi
-
 if [[ "$1" == "d" ]]; then
-    gcc -fsanitize=address -Wall -g -o app main.c vulkanApp.c camera.c perlin/perlin.c -lvulkan -lglfw -lm -lstbimage
+    gcc -fsanitize=address -Wall -g -o app main.c vulkanApp.c camera.c perlin/perlin.c -lvulkan -lglfw -lm 
     echo "Built debug"
 fi
 

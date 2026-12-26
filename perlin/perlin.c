@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <math.h>
 
 void create_PGM(u32 w, u32 h, u8* data, char* name){
   u32 header_size = 50;
@@ -111,18 +112,18 @@ float perlin(float x, float y){
   if(p == NULL){
     p = permutation_array();
   }
-  u32 xi = (u32)x & 255;
-  u32 yi = (u32)y & 255;
-  // printf("xi : %d, yi: %d\n", xi, yi);
-  // printf("x : %f, y: %f\n", x, y);
-  float xf = x-(int)x;
-  float yf = y-(int)y;
+  i32 x0 = floorf(x);
+  i32 y0 = floorf(y);
 
-  // printf("xf : %f, yf : %f\n", xf, yf);
+  u32 xi = (i32)x0 & 255;
+  u32 yi = (i32)y0 & 255;
+
+  float xf = x - x0;
+  float yf = y - y0;
+
   float u = fade(xf);
   float v = fade(yf);
 
-  // printf("fade x : %f, fade y : %f\n", u, v);
   int aa, ba, ab, bb;
 
   aa = p[p[xi    ] + yi];
@@ -130,7 +131,7 @@ float perlin(float x, float y){
   ab = p[p[xi + 1] + yi];
   bb = p[p[xi + 1] + yi + 1];
 
-  float x1, x2, y1, y2;
+  float x1, x2; 
 
   x1 = lerp(grad(aa, xf, yf), grad(ab, xf - 1, yf), u);
   x2 = lerp(grad(ba, xf, yf - 1), grad(bb, xf - 1, yf - 1), u);
@@ -140,9 +141,8 @@ float perlin(float x, float y){
   return returnVal;
 }
 
-float octave_perlin(float x, float y, int octaves, float gain, float frequency){
+float octave_perlin(float x, float y, int octaves, float gain, float frequency, float amplitude){
   float total = 0.0f;
-  float amplitude = 1.0f;
   float maxValue = 0;
 
   for(int i = 0; i < octaves; i++){
@@ -215,19 +215,35 @@ RGBA blend_rgba(RGBA a, RGBA b, float t){
   return result;
 }
 
-Noise noise(u32 w, u32 h, NoiseParams* p){
+Noise_u8 noiseu8(u32 w, u32 h, NoiseParams* p){
   u8* noise = calloc(w*h, 1);
 
   for(int i = 0; i < h; i++){
     for(int j = 0; j < w; j++){
       float perlinRaw = 
-        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency);
+        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency, p->amplitude);
       u8 value = (perlinRaw * 255.0f);
       memcpy(&noise[i * w + j], &value, 1); 
-      printf("%d %d value : %u\n", i, j, value);
     }
   }
-  return (Noise){
+  return (Noise_u8){
+    .data = noise,
+    .w = w,
+    .h = h,
+  };
+}
+
+Noise_f noisef(u32 w, u32 h, NoiseParams* p){
+  f32* noise = calloc(w*h, 4);
+
+  for(int i = 0; i < h; i++){
+    for(int j = 0; j < w; j++){
+      float perlinRaw = 
+        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency, p->amplitude);
+      memcpy(&noise[i * w + j], &perlinRaw, 4); 
+    }
+  }
+  return (Noise_f){
     .data = noise,
     .w = w,
     .h = h,
@@ -235,7 +251,6 @@ Noise noise(u32 w, u32 h, NoiseParams* p){
 }
 
 RGBA rgba_single(f32 noise, NoiseColours* colours){
-  u8 perlinBit = (u8)(noise * 255.0f);
   RGBA colour = {0};
   for(int i = 0; i < colours->num_colours; i++){
     ColourRange* c = &colours->colour_ranges[i];
@@ -253,8 +268,8 @@ RGBA rgba_single(f32 noise, NoiseColours* colours){
   };
 }
 
-Noise noise_rgb(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
-  Noise result = {
+Noise_u8 noise_rgb(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
+  Noise_u8 result = {
     .data = calloc(w * h * 3, 1),
     .w = w,
     .h = h,
@@ -262,7 +277,7 @@ Noise noise_rgb(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
   for(int i = 0; i < h; i++){
     for(int j = 0; j < w; j++){
       float perlinRaw = 
-        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency);
+        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency, p->amplitude);
 
       RGB colour = {0};
       for(int i = 0; i < colours->num_colours; i++){
@@ -293,8 +308,8 @@ Noise noise_rgb(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
   return result;
 }
 
-Noise noise_rgba(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
-  Noise result = {
+Noise_u8 noise_rgba(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
+  Noise_u8 result = {
     .data = calloc(w * h * 4, 1),
     .w = w,
     .h = h,
@@ -302,7 +317,7 @@ Noise noise_rgba(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
   for(int i = 0; i < h; i++){
     for(int j = 0; j < w; j++){
       float perlinRaw = 
-        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency);
+        octave_perlin(i + p->xOffset, j + p->yOffset, p->octaves, p->gain , p->frequency, p->amplitude);
 
       u8 perlinBit = (u8)(perlinRaw * 255.0f);
       RGBA colour = {0};
@@ -321,7 +336,7 @@ Noise noise_rgba(u32 w, u32 h, NoiseParams* p, NoiseColours* colours){
   return result;
 }
 
-void blend_noise(Noise* a, Noise* b, Noise* out, u32 threshold, float t){
+void blend_noise(Noise_u8* a, Noise_u8* b, Noise_u8* out, u32 threshold, float t){
   for(int i = 0; i < a->h; i++){
     for(int j = 0; j < a->w; j++){
       u32 index = (i * a->h + j) * 3;

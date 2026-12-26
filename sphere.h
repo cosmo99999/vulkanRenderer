@@ -7,7 +7,7 @@
 #include <cglm/struct/clipspace/persp_rh_zo.h>
 #include <cglm/struct/mat4.h>
 #include <cglm/util.h>
-#include <roz_array.h>
+#include <includes/roz_array.h>
 
 typedef uint32_t u32;
 typedef float f32;

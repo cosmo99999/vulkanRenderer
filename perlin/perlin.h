@@ -3,6 +3,7 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+typedef int32_t i32;
 typedef float f32;
 
 
@@ -10,7 +11,12 @@ typedef float f32;
 typedef struct {
   uint32_t w,h;
   uint8_t* data;
-} Noise;
+} Noise_u8;
+
+typedef struct {
+  uint32_t w,h;
+  f32* data;
+} Noise_f;
 
 typedef struct {
   f32 r;
@@ -56,8 +62,9 @@ NoiseColours init_colours(ColourRange* ranges, u32 num_ranges);
 void create_PPM(u32 w, u32 h, u8* data, char* name);
 void create_PGM(u32 w, u32 h, u8* data, char* name);
 
-Noise noise(u32 w, u32 h, NoiseParams* params);
-Noise noise_rgb(u32 w, u32 h, NoiseParams* params, NoiseColours* colours);
-Noise noise_rgba(u32 w, u32 h, NoiseParams* p, NoiseColours* colours);
-void blend_noise(Noise* a, Noise* b, Noise* out, u32 threshold, float t);
+Noise_u8 noiseu8(u32 w, u32 h, NoiseParams* params);
+Noise_f noisef(u32 w, u32 h, NoiseParams* params);
+Noise_u8 noise_rgb(u32 w, u32 h, NoiseParams* params, NoiseColours* colours);
+Noise_u8 noise_rgba(u32 w, u32 h, NoiseParams* p, NoiseColours* colours);
+void blend_noise(Noise_u8* a, Noise_u8* b, Noise_u8* out, u32 threshold, float t);
 

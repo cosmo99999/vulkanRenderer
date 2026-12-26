@@ -1,17 +1,10 @@
 #include <assert.h>
-#include <inttypes.h>
-#include <stb_image.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 #include <vulkan/vulkan_core.h>
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
-#include <uthash.h>
 #include "perlin/perlin.h"
 #include "camera.h"
-#include <roz_array.h>
-#include <tinyobj_loader_c.h>
+#include "includes/roz_array.h"
 
 #define FRAMES_IN_FLIGHT 2
 

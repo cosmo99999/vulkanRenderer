@@ -1,7 +1,9 @@
 #include "vulkanApp.h"
 #define ROZ_ARRAY_IMPLEMENTATION
-#include <roz_array.h>
-#define TINYOBJ_LOADER_C_IMPLEMENTATION
+#include "includes/roz_array.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
 
 #ifdef NDEBUG
 const bool enableValidationLayers = false;
@@ -1024,6 +1026,7 @@ SSBO createStorageBuffer(u32 allocSize){
     vkMapMemory(app->device, storageBuffer.memory, 0, allocSize, 0, &result.storageMemoryMapped[i]);
     result.buffer[i] = storageBuffer.buffer;
     result.bufferMemory[i] = storageBuffer.memory;
+    result.size = allocSize;
   }
   return result;
 }
@@ -1352,7 +1355,7 @@ void initVulkan() {
   app->renderFinishedSemaphore = malloc(sizeof(VkSemaphore) * FRAMES_IN_FLIGHT);
   app->commandBuffers = malloc(sizeof(VkCommandBuffer) * FRAMES_IN_FLIGHT);
   app->frameIndex = 0;
-  initWindow(1280, 960, mouse_callback);
+  initWindow(800, 600, mouse_callback);
   createInstance();
   createSurface();
   pickPhysicalDevice();

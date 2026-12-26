@@ -2,86 +2,57 @@ import libs.lightingHelpers;
 
 struct VSInput {
     float3 inPosition;
-    float2 texCoord;
+    uint32_t2 texCoord;
 };
 
 struct UBO {
     float4x4 view;
-    float4x4 model;
     float4x4 proj;
-    float4x4 normalMatrix;
-    float3 lightPos;
-    float3 viewPos;
+    float4 lightPos;
+    float4 viewPos;
+    float chunkHeightMod;
 };
 
+static const int MESH_FIDELITY = 250;
 struct SSBO {
-    float3 pos;
-    float noise[100 * 100];
+    float4 pos;
+    float4x4 model;
+    float noise[MESH_FIDELITY * MESH_FIDELITY];
 };
 
 
 ConstantBuffer<UBO> ubo;
-Sampler2D textures[4];
+StructuredBuffer<SSBO> ssbo;
 
 struct VSOutput
 {
     float4 pos : SV_Position;
     float3 fragPos;
+    int2 texCoord;
     float3 normal;
-    float2 texCoord;
+    nointerpolation uint noiseIndex;
     nointerpolation uint instanceID;
 };
 
 [shader("vertex")]
-VSOutput vertMain(VSInput input) {
+VSOutput vertMain(VSInput input, int instanceID : SV_InstanceID) {
     VSOutput output;
-    output.fragPos = mul(ubo.model, float4(input.inPosition, 1.0)).xyz;
+    int index = input.texCoord.y * MESH_FIDELITY + input.texCoord.x;
+    input.inPosition.y += ssbo[instanceID].noise[index] * ubo.chunkHeightMod;
+    output.fragPos = mul(ssbo[instanceID].model, float4(input.inPosition, 1.0)).xyz;
     output.pos = mul(ubo.proj, mul(ubo.view, float4(output.fragPos, 1.0)));
-    output.normal = normalize(mul(float3x3(ubo.normalMatrix), input.normal));
-    output.texCoord = input.texCoord;
+    output.noiseIndex = index;
+    output.instanceID = instanceID;
     return output;
 }
 
-float3 getNormalFromMap(float3 worldPos, float3 vertexNormal, float2 uv)
-{
-    float3 tangentNormal = textures[1].Sample(uv).xyz * 2.0 - 1.0;
 
-    float3 Q1  = ddx(worldPos);
-    float3 Q2  = ddy(worldPos);
-    float2 st1 = ddx(uv);
-    float2 st2 = ddy(uv);
-
-    float3 N = normalize(vertexNormal);
-    float3 T = normalize(Q1 * st2.y - Q2 * st1.y);
-    float3 B = -normalize(cross(N, T));
-    float3x3 TBN = float3x3(T, B, N);
-
-    return normalize(mul(tangentNormal, TBN));
-}
 [shader("fragment")]
 float4 fragMain(VSOutput vertIn): SV_TARGET {
-    float3 norm = normalize(vertIn.normal);
-    float3 lightColour = float3(1.0);
-
-    float3 albedo = textures[0].Sample(vertIn.texCoord).xyz;
-    float metallic = textures[2].Sample(vertIn.texCoord).x;
-    float roughness = textures[3].Sample(vertIn.texCoord).x;
-    float3 N = getNormalFromMap(vertIn.fragPos, vertIn.normal, vertIn.texCoord);
-    float3 diffColour = albedo * (1.0 - metallic);
-    float3 specColour = lerp(float3(0.04), albedo, metallic);
-    float3 ambient = 0.03 * albedo;
-
-    float3 colour = blinnPhongLighting(
-            N,
-            ubo.lightPos,
-            lightColour,
-            vertIn.fragPos,
-            ubo.viewPos,
-            diffColour,
-            specColour,
-            0.05,
-            roughness
-            );
-    return float4(ambient + colour, 1.0);
+    float3 dx = ddx(vertIn.fragPos);
+    float3 dy = ddy(vertIn.fragPos);
+    float3 worldNormal = normalize(cross(dy, dx));
+    float3 colour = float3(ssbo[vertIn.instanceID].noise[vertIn.noiseIndex]);
+    return float4(colour, 1.0);
 }
 
